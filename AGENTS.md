@@ -32,6 +32,13 @@ Windows PowerShell 5.1 の `Add-Type` は標準 .NET Framework 同梱の `csc.ex
   - インライン `out` 変数宣言 `int.TryParse(s, out int v)` → 事前宣言 `int v; int.TryParse(s, out v)`
   - `using static` / タプル `(int a, int b)` / パターンマッチング → 従来のクラス・構造体・型キャストを使用
 
+## 2.5 文字コード・改行コードの必須ルール（Windows標準環境対策）
+
+- **`Start.cmd`（`.cmd` / `.bat`）**:
+  - **純粋な ASCII 文字のみ + `CRLF` 改行（BOMなし）** で記述すること。`cmd.exe`（CP932環境）で UTF-8 日本語や `LF` 改行が混在すると、行シーク位置ズレ（`%~dp0` の先頭欠け等）や文字化けエラーが発生するため、非ASCII文字を一切含めない。
+- **`*.ps1` および `*.cs`（日本語文字列を含む全スクリプト・C#ソース）**:
+  - **UTF-8（BOM付き: `EF BB BF`）+ `CRLF` 改行** で保存すること。Windows PowerShell 5.1 および `Add-Type`（`csc.exe`）は BOM なし UTF-8 を Shift-JIS（CP932）として誤読し、日本語UIラベルの文字化けや構文エラーを引き起こすため、新規作成・編集時は必ず UTF-8 BOM + CRLF を維持する。
+
 ## 3. ディレクトリ構成と責務
 
 - `Start.cmd` : Windows PowerShell 5.1 (`-NoProfile -STA`) で `Main.ps1` を起動するエントリバッチ

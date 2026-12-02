@@ -1,10 +1,11 @@
 # 改行コードの自動正規化
 * text=auto
 
-# Windows用スクリプトはCRLFを維持
+# Windows用スクリプト・C#ソースはCRLFを維持
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+*.cs text eol=crlf
 
 # シェルスクリプトはLFを維持
 *.sh text eol=lf

@@ -129,10 +129,26 @@ function Read-WavMetadata {
 Write-Host "=== Phase 1 Acceptance Test Suite ===" -ForegroundColor Cyan
 
 # ---------------------------------------------------------
-# T01 & T12: Standard PS 5.1 Load & No Shipped Binaries
+# T01 & T12: Standard PS 5.1 Load, Start.cmd (cmd.exe), BOM & No Shipped Binaries
 # ---------------------------------------------------------
+$startCmdPath = Join-Path $RepoRoot "Start.cmd"
+$startCmdBytes = [System.IO.File]::ReadAllBytes($startCmdPath)
+$hasNonAscii = ($startCmdBytes | Where-Object { $_ -gt 0x7F } | Measure-Object).Count -gt 0
+$startCmdText = [System.Text.Encoding]::ASCII.GetString($startCmdBytes)
+$hasBareLf = ($startCmdText -replace "`r`n", "").Contains("`n")
+Assert-True ((-not $hasNonAscii) -and (-not $hasBareLf)) "T01a: Start.cmd is pure ASCII with strict CRLF line endings"
+
+cmd.exe /c "`"$startCmdPath`" -LoadOnly"
+Assert-True ($LASTEXITCODE -eq 0) "T01b: Start.cmd launches cleanly via cmd.exe" ("ExitCode=" + $LASTEXITCODE)
+
+$csMissingBom = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot "src") -Filter "*.cs" -File | Where-Object {
+    $b = [System.IO.File]::ReadAllBytes($_.FullName)
+    -not ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)
+})
+Assert-True ($csMissingBom.Count -eq 0) "T01c: All C# source files have UTF-8 BOM for PS 5.1 Add-Type"
+
 & $MainPs1 -LoadOnly
-Assert-True ($null -ne ("TTRec.SessionController" -as [type])) "T01: Compile & load via Add-Type on PS 5.1"
+Assert-True ($null -ne ("TTRec.SessionController" -as [type])) "T01d: Compile & load via Add-Type on PS 5.1"
 
 $binaries = @(Get-ChildItem -LiteralPath $RepoRoot -Recurse -File | Where-Object {
     $_.FullName -notlike "*\.git\*" -and ($_.Extension -eq ".exe" -or $_.Extension -eq ".dll")
