@@ -52,12 +52,16 @@ if (-not ("TTRec.AppBootstrap" -as [type])) {
         }
     }
 
+    Add-Type -AssemblyName System.Speech -ErrorAction Stop
+    $speechAssemblyPath = [System.Speech.Recognition.SpeechRecognitionEngine].Assembly.Location
+
     $sourcePaths = [string[]]($csFiles | ForEach-Object { $_.FullName })
     $referencedAssemblies = @(
         "System.dll",
         "System.Core.dll",
         "System.Drawing.dll",
-        "System.Windows.Forms.dll"
+        "System.Windows.Forms.dll",
+        $speechAssemblyPath
     )
 
     try {

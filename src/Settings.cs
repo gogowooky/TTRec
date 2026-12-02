@@ -21,7 +21,7 @@ namespace TTRec
             }
             OutputDirectory = Path.Combine(Path.Combine(docs, "TTRec"), "Recordings");
             SelectedDeviceId = "";
-            SelectedEngineId = "None";
+            SelectedEngineId = "WindowsSpeech";
             SelectedLanguage = "ja-JP";
         }
 

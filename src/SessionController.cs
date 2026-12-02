@@ -118,7 +118,8 @@ namespace TTRec
             _activeTxtPath = "";
             _activeDeviceName = "";
 
-            // Always register built-in recording-only mode
+            // Register built-in local Windows Speech engine and recording-only mode
+            RegisterTranscriber("WindowsSpeech", "Windows 標準音声認識 (System.Speech)", delegate { return new WindowsSpeechTranscriber(); });
             RegisterTranscriber("None", "なし（録音専用）", delegate { return new NullTranscriber(); });
         }
 
@@ -221,27 +222,43 @@ namespace TTRec
                 // 2. Open WAV recorder before audio packets start flowing
                 recorder.Start(wavPath, capture.CaptureFormat);
 
-                if (store != null)
-                {
-                    store.Open(txtPath);
-                }
-
                 // 3. Initialize & start transcriber independently (failure must NOT abort recording!)
                 AudioFormatInfo recogFormat = AudioFormatInfo.CreatePcm16(16000, 1);
                 TranscriberConfig tConfig = new TranscriberConfig();
                 tConfig.EngineId = engineId ?? "None";
                 tConfig.Language = string.IsNullOrEmpty(language) ? "ja-JP" : language;
 
+                bool transcriberReady = false;
                 try
                 {
                     transcriber.Initialize(tConfig, recogFormat);
                     transcriber.Start(_sessionId);
+                    transcriberReady = true;
                 }
                 catch (Exception tex)
                 {
                     Diagnostics.LogError("Transcriber initialization failed; continuing recording only", tex);
+                    txtPath = "";
+                    if (store != null)
+                    {
+                        store.Dispose();
+                        store = null;
+                        _transcriptStore = null;
+                    }
+                    transcriber.StatusChanged -= OnTranscriberStatusChanged;
+                    transcriber.TranscriptReceived -= OnTranscriberResult;
+                    transcriber.ErrorOccurred -= OnTranscriberError;
+                    try { transcriber.Dispose(); } catch { }
+                    transcriber = null;
+                    _transcriber = null;
+
                     SetTranscriberStatus(TranscriberState.Error, "認識初期化失敗（録音は継続中）: " + tex.Message);
-                    RaiseNotification("認識エンジンの開始に失敗しましたが、音声の録音は継続しています: " + tex.Message, false);
+                    RaiseNotification("認識エンジンの開始に失敗しましたが、音声の録音は継続しています:\r\n" + tex.Message, false);
+                }
+
+                if (transcriberReady && store != null)
+                {
+                    store.Open(txtPath);
                 }
 
                 _recogStopRequested = false;
@@ -615,7 +632,8 @@ namespace TTRec
             int suffix = 1;
 
             while (File.Exists(Path.Combine(directory, candidate + ".wav")) ||
-                   File.Exists(Path.Combine(directory, candidate + ".txt")))
+                   File.Exists(Path.Combine(directory, candidate + ".txt")) ||
+                   File.Exists(Path.Combine(directory, candidate + ".jsonl")))
             {
                 candidate = string.Format("{0}_{1:00}", basePrefix, suffix);
                 suffix++;

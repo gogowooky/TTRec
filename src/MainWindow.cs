@@ -397,9 +397,9 @@ namespace TTRec
 
             _partialTranscriptLabel = new Label();
             _partialTranscriptLabel.AutoSize = true;
-            _partialTranscriptLabel.ForeColor = Color.FromArgb(100, 110, 125);
+            _partialTranscriptLabel.ForeColor = Color.FromArgb(42, 98, 168);
             _partialTranscriptLabel.Margin = new Padding(2, 0, 2, 4);
-            _partialTranscriptLabel.Text = "（Phase 1 基本録音MVP：認識エンジンは Phase 2 で追加予定です）";
+            _partialTranscriptLabel.Text = "（待機中：録音を開始すると認識テキストがここに逐次表示されます）";
 
             _transcriptTextBox = new TextBox();
             _transcriptTextBox.Dock = DockStyle.Fill;
@@ -493,8 +493,19 @@ namespace TTRec
             }
 
             _languageCombo.Items.Clear();
-            _languageCombo.Items.Add(new LanguageOption("ja-JP", "日本語 (ja-JP)"));
-            _languageCombo.Items.Add(new LanguageOption("en-US", "英語 (en-US)"));
+            List<SpeechRecognizerLanguageInfo> detectedLangs = WindowsSpeechTranscriber.DetectLanguages();
+            if (detectedLangs.Count > 0)
+            {
+                for (int i = 0; i < detectedLangs.Count; i++)
+                {
+                    _languageCombo.Items.Add(new LanguageOption(detectedLangs[i].CultureCode, detectedLangs[i].ToString()));
+                }
+            }
+            else
+            {
+                _languageCombo.Items.Add(new LanguageOption("ja-JP", "日本語 (ja-JP)"));
+                _languageCombo.Items.Add(new LanguageOption("en-US", "英語 (en-US)"));
+            }
 
             int selectedLangIdx = 0;
             for (int i = 0; i < _languageCombo.Items.Count; i++)
@@ -587,6 +598,9 @@ namespace TTRec
 
                 SaveCurrentSettings();
                 _transcriptTextBox.Clear();
+                _partialTranscriptLabel.Text = string.Equals(engId, "None", StringComparison.OrdinalIgnoreCase)
+                    ? "（録音専用モード）"
+                    : "（音声認識待機中...）";
 
                 _controller.StartSession(outDir, devId, engId, langCode);
                 UpdateUiFromSnapshot(_controller.GetSnapshot());
@@ -820,11 +834,13 @@ namespace TTRec
 
             if (!string.IsNullOrEmpty(snap.ActiveTxtPath))
             {
-                _txtFileValueLabel.Text = "TXT: " + Path.GetFileName(snap.ActiveTxtPath);
+                string txtName = Path.GetFileName(snap.ActiveTxtPath);
+                string baseNoExt = Path.GetFileNameWithoutExtension(snap.ActiveTxtPath);
+                _txtFileValueLabel.Text = string.Format("TXT / JSONL: {0} / {1}.jsonl", txtName, baseNoExt);
             }
             else
             {
-                _txtFileValueLabel.Text = "TXT: （録音専用モード）";
+                _txtFileValueLabel.Text = "TXT: （録音専用モード / 未出力）";
             }
         }
 
