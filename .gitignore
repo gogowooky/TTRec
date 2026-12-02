@@ -1,6 +1,50 @@
-# =========================
+# =========================================================
+# TTRec (.gitignore)
+# 方針: コンパイル済みEXE/DLL、録音音声、文字起こし結果、
+#       モデル、APIキー、診断ログは原則Git管理外とする
+# =========================================================
+
+# Compiled binaries & build outputs (T12: EXE/DLL同梱禁止)
+*.exe
+*.dll
+*.pdb
+*.tlb
+*.obj
+[Bb]in/
+[Oo]bj/
+[Bb]uild/
+[Oo]ut/
+
+# Recordings & transcripts (個人情報・音声データの混入防止)
+[Rr]ecordings/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.srt
+*.vtt
+*.jsonl
+transcript_*.txt
+
+# Speech / Whisper models
+[Mm]odels/
+*.bin
+*.gguf
+*.onnx
+*.pt
+
+# Local settings, secrets & diagnostic logs
+.env
+.env.*
+!.env.example
+*.local.json
+settings.user.json
+[Ll]og/
+[Ll]ogs/
+*.log
+
 # Windows OS
-# =========================
 Thumbs.db
 Thumbs.db:encryptable
 ehthumbs.db
@@ -9,48 +53,15 @@ ehthumbs_vista.db
 $RECYCLE.BIN/
 *.lnk
 
-# =========================
-# Secrets & Environment
-# =========================
-.env
-.env.*
-!.env.example
-
-# =========================
 # IDEs & Editors
-# =========================
 .vs/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
 .idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 *.swp
 *.swo
-
-# =========================
-# Build & Dependencies (Multi-stack ready)
-# ※ 採用技術確定後に必要に応じて調整してください
-# =========================
-# .NET / C#
-[Bb]in/
-[Oo]bj/
-[Ll]og/
-[Ll]ogs/
-
-# Node.js / Electron / Web
-node_modules/
-dist/
-out/
-.cache/
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
-build/
-
-# Rust / Tauri
-target/
